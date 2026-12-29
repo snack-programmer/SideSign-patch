@@ -126,7 +126,7 @@ public enum Constants {
     }
 
     public enum Anisette {
-        public static let defaultClientInfo     = AnisetteConstants.defaultClientInfo
+        public static let defaultClientInfo     = "<MacBookPro18,3> <Mac OS X;26.6;25F84> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
         public static let defaultUserAgent      = AnisetteConstants.defaultUserAgent
 
         public enum URLs {
