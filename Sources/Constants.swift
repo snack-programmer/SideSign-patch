@@ -164,6 +164,7 @@ public enum Constants {
 
 public enum GrandSlamAuthErrorCodes {
     public static let incorrectCredentials                = -22406
+    public static let accountInformationIncorrect         = -20970
     public static let appSpecificPasswordRequired         = -20101
     public static let appSpecificPasswordRequiredFallback = -20209
     public static let incorrectVerificationCode           = -21669

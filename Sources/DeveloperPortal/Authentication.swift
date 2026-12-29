@@ -64,7 +64,7 @@ public extension DeveloperPortal {
         ]
 
         debugLog("[SideSign] Sending authentication 'init' request...")
-        let initResponse = try await sendAuthenticationRequest(parameters: initParameters, anisetteData: anisetteData)
+        let initResponse = try await sendAuthenticationRequest(parameters: initParameters, anisetteData: anisetteData, includeAppHeaders: true)
 
         guard let c = initResponse["c"] as? String,
               let salt = initResponse["s"] as? Data,
@@ -127,7 +127,7 @@ public extension DeveloperPortal {
             "u": sanitizedAppleID
         ]
 
-        let completeResponseDictionary = try await sendAuthenticationRequest(parameters: completeParameters, anisetteData: anisetteData)
+        let completeResponseDictionary = try await sendAuthenticationRequest(parameters: completeParameters, anisetteData: anisetteData, includeAppHeaders: true)
         debugLog("[SideSign] SRP complete step finished.")
 
         guard let encryptedData = completeResponseDictionary["spd"] as? Data else {
@@ -302,7 +302,7 @@ public extension DeveloperPortal {
         return AuthSession(account: account, session: session)
     }
 
-    func sendAuthenticationRequest(parameters requestParameters: [String: any Sendable], anisetteData: AnisetteData) async throws -> [String: any Sendable] {
+    func sendAuthenticationRequest(parameters requestParameters: [String: any Sendable], anisetteData: AnisetteData, includeAppHeaders: Bool = false) async throws -> [String: any Sendable] {
         let requestURL = Constants.URLs.grandSlamAuth
         let h = customHeaders
 
@@ -317,13 +317,22 @@ public extension DeveloperPortal {
         request.httpMethod = "POST"
         request.httpBody = plistData
 
-        let headers: [String: String] = [
+        var headers: [String: String] = [
             "Content-Type": "text/x-xml-plist",
             "X-MMe-Client-Info": anisetteData.clientInfo,
             "Accept": "*/*",
             "User-Agent": anisetteData.userAgent.isEmpty ? h.grandSlam.userAgent : anisetteData.userAgent,
             "Connection": "close"
         ]
+        if includeAppHeaders {
+            let bundle = Bundle.main
+            let bundleID = bundle.bundleIdentifier ?? "com.SideStore.SideStore"
+            let appName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+                ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+                ?? "SideStore"
+            headers["X-Apple-I-Client-Bundle-Id"] = bundleID
+            headers["X-Apple-Client-App-Name"] = appName
+        }
         headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
 
         if let allHeaders = request.allHTTPHeaderFields {
@@ -366,6 +375,8 @@ public extension DeveloperPortal {
             switch errorCode {
             case GrandSlamAuthErrorCodes.incorrectCredentials:
                 throw DeveloperPortalError.incorrectCredentials(cause: errorDesc)
+            case GrandSlamAuthErrorCodes.accountInformationIncorrect:
+                throw DeveloperPortalError.incorrectCredentials(cause: "Apple turned this sign-in down before checking the password (error -20970). Check that the Apple ID's email address has no typo. If it's right, the cause is most likely on Apple's side: a new password or more attempts won't help, and too many attempts can lock the account. Try again later.")
             case GrandSlamAuthErrorCodes.appSpecificPasswordRequired,
                  GrandSlamAuthErrorCodes.appSpecificPasswordRequiredFallback:
                 throw DeveloperPortalError.appSpecificPasswordRequired(cause: errorDesc)
