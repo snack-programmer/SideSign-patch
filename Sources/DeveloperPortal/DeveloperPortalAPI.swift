@@ -119,7 +119,8 @@ public protocol DeveloperPortalAPI: Sendable {
     func addAppID(withName name: String, bundleIdentifier: String, team: Team, session: Session) async throws -> AppID
     func updateAppID(_ appID: AppID, team: Team, session: Session) async throws -> AppID
     func deleteAppID(_ appID: AppID, for team: Team, session: Session) async throws -> Bool
-    
+    func enableAppIDCapabilities(_ capabilities: [AppIDCapability], for appID: AppID, team: Team, session: Session) async throws -> [AppIDCapabilityResult]
+
     func fetchAppGroups(for team: Team, session: Session) async throws -> [AppGroup]
     func addAppGroup(name: String, groupIdentifier: String, team: Team, session: Session) async throws -> AppGroup
     func updateAppGroup(_ appGroup: AppGroup, team: Team, session: Session) async throws -> AppGroup
@@ -187,6 +188,13 @@ public extension DeveloperPortalAPI {
 
     func addCertificate(machineName: String, type: CertificateType = .development, to team: Team, session: Session) async throws -> KeyStore {
         try await addCertificate(machineName: machineName, type: type, to: team, session: session)
+    }
+
+    func enableAppIDCapabilities(_ capabilities: [AppIDCapability] = AppIDCapability.sideStoreMemoryDefaults,
+                                 for appID: AppID,
+                                 team: Team,
+                                 session: Session) async throws -> [AppIDCapabilityResult] {
+        try await enableAppIDCapabilities(capabilities, for: appID, team: team, session: session)
     }
 
     func fetchDevices(for team: Team, session: Session) async throws -> [Device] {
