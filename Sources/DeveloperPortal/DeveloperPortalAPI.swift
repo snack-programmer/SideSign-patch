@@ -87,6 +87,7 @@ public enum AccountRepairDecision: Sendable {
 public extension DeveloperPortal {
     typealias VerificationHandler = @Sendable (TwoFactorRequest) async throws -> TwoFactorResponse
     typealias AccountRepairHandler = @Sendable (URL, String) async throws -> AccountRepairDecision
+    typealias SessionProvider = @Sendable () async throws -> Session
 
     static let defaultAccountRepairHandler: AccountRepairHandler = { _, _ in
         .proceed
@@ -119,7 +120,10 @@ public protocol DeveloperPortalAPI: Sendable {
     func addAppID(withName name: String, bundleIdentifier: String, team: Team, session: Session) async throws -> AppID
     func updateAppID(_ appID: AppID, team: Team, session: Session) async throws -> AppID
     func deleteAppID(_ appID: AppID, for team: Team, session: Session) async throws -> Bool
-    func enableAppIDCapabilities(_ capabilities: [AppIDCapability], for appID: AppID, team: Team, session: Session) async throws -> [AppIDCapabilityResult]
+    func enableAppIDCapabilities(_ capabilities: [AppIDCapability],
+                                 for appID: AppID,
+                                 team: Team,
+                                 sessionProvider: @escaping DeveloperPortal.SessionProvider) async throws -> [AppIDCapabilityResult]
 
     func fetchAppGroups(for team: Team, session: Session) async throws -> [AppGroup]
     func addAppGroup(name: String, groupIdentifier: String, team: Team, session: Session) async throws -> AppGroup
@@ -193,8 +197,8 @@ public extension DeveloperPortalAPI {
     func enableAppIDCapabilities(_ capabilities: [AppIDCapability] = AppIDCapability.sideStoreMemoryDefaults,
                                  for appID: AppID,
                                  team: Team,
-                                 session: Session) async throws -> [AppIDCapabilityResult] {
-        try await enableAppIDCapabilities(capabilities, for: appID, team: team, session: session)
+                                 sessionProvider: @escaping DeveloperPortal.SessionProvider) async throws -> [AppIDCapabilityResult] {
+        try await enableAppIDCapabilities(capabilities, for: appID, team: team, sessionProvider: sessionProvider)
     }
 
     func fetchDevices(for team: Team, session: Session) async throws -> [Device] {
@@ -257,14 +261,27 @@ public final class DeveloperPortal: DeveloperPortalAPI, Sendable {
     private let headersLock = NSLock()
     private nonisolated(unsafe) var cachedCustomHeaders: SideSignHeaders
 
-    public let baseURL               = Constants.URLs.developerServicesBase
-    public let servicesBaseURL       = Constants.URLs.developerServicesV1Base
-    public let portalServicesBaseURL = Constants.URLs.developerPortalV1Base
+    public let baseURL: URL
+    public let servicesBaseURL: URL
+    public let portalServicesBaseURL: URL
+    public let listAppIDsURL: URL
+    public let grandSlamAuthURL: URL
 
     let session: URLSession
 
-    public init(session: URLSession = .shared, customHeaders: SideSignHeaders = SideSignHeaders()) {
+    public init(session: URLSession = .shared,
+                customHeaders: SideSignHeaders = SideSignHeaders(),
+                baseURL: URL = Constants.URLs.developerServicesBase,
+                servicesBaseURL: URL = Constants.URLs.developerServicesV1Base,
+                portalServicesBaseURL: URL = Constants.URLs.developerPortalV1Base,
+                listAppIDsURL: URL = Constants.URLs.listAppIDs,
+                grandSlamAuthURL: URL = Constants.URLs.grandSlamAuth) {
         self.session = session
+        self.baseURL = baseURL
+        self.servicesBaseURL = servicesBaseURL
+        self.portalServicesBaseURL = portalServicesBaseURL
+        self.listAppIDsURL = listAppIDsURL
+        self.grandSlamAuthURL = grandSlamAuthURL
         self.cachedCustomHeaders = customHeaders
     }
 

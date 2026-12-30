@@ -12,6 +12,7 @@ public enum DeveloperPortalError: Error, LocalizedError, Sendable {
     case unknown(cause: String? = nil)
     case invalidParameters(cause: String)
     case incorrectCredentials(cause: String? = nil)
+    case accountInformationIncorrect(cause: String? = nil)
     case noTeams
     case appSpecificPasswordRequired(cause: String? = nil)
     case invalidDeviceID(String)
@@ -42,6 +43,7 @@ public enum DeveloperPortalError: Error, LocalizedError, Sendable {
         case .unknown(let cause):                               return cause ?? "An unknown error occurred."
         case .invalidParameters(let cause):                     return "The provided parameters are invalid: \(cause)"
         case .incorrectCredentials(let cause):                  return cause ?? "Your Apple ID or password is incorrect."
+        case .accountInformationIncorrect(let cause):           return cause ?? "Apple turned this sign-in down before checking the password."
         case .noTeams:                                          return "You are not a member of any development teams."
         case .appSpecificPasswordRequired(let cause):           return cause ?? "An app-specific password is required. You can create one at appleid.apple.com."
         case .invalidDeviceID(let id):                          return "This device's UDID is invalid: \(id)"

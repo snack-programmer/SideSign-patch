@@ -14,7 +14,7 @@ public extension DeveloperPortal {
         debugLog("[SideSign] fetchAppIDs starting...")
         verboseLog("[SideSign] Team: \(team.name)")
 
-        let response: ListAppIDsResponse = try await sendRequest(url: Constants.URLs.listAppIDs, session: session, team: team)
+        let response: ListAppIDsResponse = try await sendRequest(url: listAppIDsURL, session: session, team: team)
 
         let appIDs = response.appIds ?? []
 

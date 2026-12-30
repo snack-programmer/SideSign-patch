@@ -70,7 +70,7 @@ public extension DeveloperPortal {
     func enableAppIDCapabilities(_ capabilities: [AppIDCapability],
                                  for appID: AppID,
                                  team: Team,
-                                 session apiSession: Session) async throws -> [AppIDCapabilityResult] {
+                                 sessionProvider: @escaping DeveloperPortal.SessionProvider) async throws -> [AppIDCapabilityResult] {
         guard !appID.identifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DeveloperPortalError.invalidParameters(cause: "App ID identifier is empty")
         }
@@ -78,15 +78,24 @@ public extension DeveloperPortal {
             throw DeveloperPortalError.invalidParameters(cause: "Team identifier is empty")
         }
 
-        let url = capabilityURL(for: appID)
+        // Apple renames the App ID from the body, so stale names from a list opened earlier must not be sent.
+        let listingSession = try await sessionProvider()
+        let listedAppIDs = try await fetchAppIDs(for: team, session: listingSession)
+        guard let freshAppID = listedAppIDs.first(where: { $0.identifier == appID.identifier }) else {
+            throw DeveloperPortalError.appIDDoesNotExist(identifier: appID.identifier)
+        }
+
+        let url = capabilityURL(for: freshAppID)
         var results: [AppIDCapabilityResult] = []
 
         for capability in capabilities {
-            debugLog("[SideSign] enableAppIDCapabilities capability=\(capability.rawValue) appId=\(appID.identifier) team=\(team.identifier)")
+            // A fresh session carries a new one-time anisette password for each capability request.
+            let apiSession = try await sessionProvider()
+            debugLog("[SideSign] enableAppIDCapabilities capability=\(capability.rawValue) appId=\(freshAppID.identifier) team=\(team.identifier)")
 
             var request = URLRequest(url: url)
             request.httpMethod = "PATCH"
-            request.httpBody = try capabilityRequestBody(capability: capability, appID: appID, team: team)
+            request.httpBody = try capabilityRequestBody(capability: capability, appID: freshAppID, team: team)
 
             let h = customHeaders
             let a = apiSession.anisetteData

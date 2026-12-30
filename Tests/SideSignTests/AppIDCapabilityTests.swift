@@ -109,17 +109,23 @@ struct AppIDCapabilityTests {
     }
 
     @Test
-    func capabilityAPIAndCompatibilityAliasesAreAvailable() {
+    func capabilityAPIAndCompatibilityAliasesAreAvailable() async {
         let portal = DeveloperPortal.shared
-        let requirement: ([AppIDCapability], AppID, Team, Session) async throws -> [AppIDCapabilityResult] =
-            portal.enableAppIDCapabilities(_:for:team:session:)
-        let forwarding: (AppID, Team, Session) async throws -> [AppIDCapabilityResult] = { appID, team, session in
-            try await portal.enableAppIDCapabilities(for: appID, team: team, session: session)
-        }
         #expect(ALTAppIDCapability.self == AppIDCapability.self)
         #expect(ALTAppIDCapabilityResult.self == AppIDCapabilityResult.self)
-        _ = requirement
-        _ = forwarding
+
+        let emptyAppID = AppID(identifier: "", name: "Test App", bundleIdentifier: "com.example.test")
+        do {
+            _ = try await portal.enableAppIDCapabilities(
+                for: emptyAppID,
+                team: team,
+                sessionProvider: { throw CancellationError() }
+            )
+            Issue.record("Expected default capabilities overload to validate the App ID")
+        } catch DeveloperPortalError.invalidParameters {
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
     }
 
     @Test
@@ -150,7 +156,7 @@ struct AppIDCapabilityTests {
                 [.increasedMemoryLimit],
                 for: emptyAppID,
                 team: team,
-                session: session
+                sessionProvider: { session }
             )
             Issue.record("Expected invalidParameters for empty App ID identifier")
         } catch DeveloperPortalError.invalidParameters {
@@ -163,7 +169,7 @@ struct AppIDCapabilityTests {
                 [.increasedMemoryLimit],
                 for: appID,
                 team: emptyTeam,
-                session: session
+                sessionProvider: { session }
             )
             Issue.record("Expected invalidParameters for empty team identifier")
         } catch DeveloperPortalError.invalidParameters {
